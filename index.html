@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Siddhivinayak – Outstation Fare Estimate</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #e3f2fd;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 480px;
+      margin: 20px auto;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px 18px 24px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      border-top: 4px solid #1A73E8;
+    }
+    h1 {
+      font-size: 1.3rem;
+      margin: 0 0 10px;
+      color: #0D47A1;
+      text-align: center;
+    }
+    h2 {
+      font-size: 0.95rem;
+      margin-top: 0;
+      text-align: center;
+      color: #424242;
+    }
+    label {
+      display: block;
+      font-size: 0.9rem;
+      margin: 10px 0 4px;
+      color: #424242;
+      font-weight: 500;
+    }
+    select, input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #b0bec5;
+      font-size: 0.9rem;
+      box-sizing: border-box;
+    }
+    select:focus, input:focus {
+      outline: none;
+      border-color: #1A73E8;
+      box-shadow: 0 0 0 1px #1A73E833;
+    }
+    button {
+      width: 100%;
+      margin-top: 14px;
+      padding: 10px;
+      border-radius: 999px;
+      border: none;
+      background: #1A73E8;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0D47A1;
+    }
+    .result {
+      margin-top: 18px;
+      padding: 12px 10px;
+      border-radius: 10px;
+      background: #f5f9ff;
+      border: 1px solid #bbdefb;
+      font-size: 0.9rem;
+      color: #263238;
+    }
+    .result strong {
+      color: #0D47A1;
+    }
+    .line {
+      display: flex;
+      justify-content: space-between;
+      margin: 3px 0;
+    }
+    .line span {
+      font-size: 0.9rem;
+    }
+    .small {
+      font-size: 0.75rem;
+      color: #607d8b;
+      margin-top: 4px;
+    }
+    .footer {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #78909c;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Siddhivinayak Tours & Travels</h1>
+    <h2>Outstation Fare Estimate (Aura & Ertiga)</h2>
+
+    <label for="language">Language / भाषा / भाषा निवडा</label>
+    <select id="language">
+      <option value="en" selected>English</option>
+      <option value="hi">Hindi</option>
+      <option value="mr">Marathi</option>
+    </select>
+
+    <label for="car">Car / गाडी निवडा</label>
+    <select id="car">
+      <option value="aura">Aura (Sedan – Max 4)</option>
+      <option value="ertiga">Ertiga (MPV – Max 6)</option>
+    </select>
+
+    <label for="days">Total Days (for outstation)</label>
+    <input type="number" id="days" min="1" value="2" />
+
+    <label for="km">Estimated Total Km (both ways) – optional</label>
+    <input type="number" id="km" min="0" value="0" />
+
+    <label for="toll">Toll + Parking (if you want to include)</label>
+    <input type="number" id="toll" min="0" value="0" />
+
+    <div class="small">
+      * Minimum 300 km per day will be charged as per standard outstation rule.<br/>
+      * Toll & Parking actuals to be paid by customer.
+    </div>
+
+    <button onclick="calculateFare()">Calculate Estimate</button>
+
+    <div id="result" class="result" style="display:none;"></div>
+
+    <div class="footer">
+      Siddhivinayak Tours & Travels · Thane · +91 9004251061
+    </div>
+  </div>
+
+  <script>
+    const config = {
+      aura: {
+        name: "Aura (Sedan – Max 4)",
+        ratePerKm: 14,     // ₹ per km
+        minKmPerDay: 300,  // minimum km rule
+        battaPerDay: 400   // driver batta per day
+      },
+      ertiga: {
+        name: "Ertiga (MPV – Max 6)",
+        ratePerKm: 16,
+        minKmPerDay: 300,
+        battaPerDay: 500
+      }
+    };
+
+    function formatCurrency(amount) {
+      return "₹" + amount.toLocaleString("en-IN");
+    }
+
+    function calculateFare() {
+      const carKey = document.getElementById("car").value;
+      const days = parseInt(document.getElementById("days").value || "0", 10);
+      const kmInput = parseInt(document.getElementById("km").value || "0", 10);
+      const toll = parseInt(document.getElementById("toll").value || "0", 10);
+      const lang = document.getElementById("language").value;
+
+      if (!days || days <= 0) {
+        alert("Please enter valid number of days.");
+        return;
+      }
+
+      const car = config[carKey];
+
+      const minKm = car.minKmPerDay * days;
+
+      // जर customer ने km टाकले नाहीत किंवा 0 टाकले → फक्त min rule वापर
+      let chargeableKm;
+      if (!kmInput || kmInput <= 0) {
+        chargeableKm = minKm;
+      } else {
+        // जर km कमी असतील तरही minKm वापर
+        chargeableKm = Math.max(minKm, kmInput);
+      }
+
+      const kmAmount = chargeableKm * car.ratePerKm;
+      const battaAmount = days * car.battaPerDay;
+      const total = kmAmount + battaAmount + toll;
+
+      let text = "";
+
+      if (lang === "en") {
+        text += `<strong>Car:</strong> ${car.name}<br/>`;
+        text += `<strong>Days:</strong> ${days}<br/>`;
+        text += `<strong>Estimated Km (both ways):</strong> ${kmInput} km<br/>`;
+        text += `<strong>Minimum Km Rule:</strong> ${days} × ${car.minKmPerDay} = ${minKm} km<br/>`;
+        text += `<strong>Chargeable Km:</strong> ${chargeableKm} km<br/><br/>`;
+
+        text += `<div class="line"><span>Km Charges:</span><span>${formatCurrency(kmAmount)}</span></div>`;
+        text += `<div class="line"><span>Driver Batta (${days} days):</span><span>${formatCurrency(battaAmount)}</span></div>`;
+        text += `<div class="line"><span>Toll + Parking (as entered):</span><span>${formatCurrency(toll)}</span></div>`;
+        text += `<hr>`;
+        text += `<div class="line"><strong>Total Estimate:</strong><strong>${formatCurrency(total)}</strong></div>`;
+        text += `<div class="small">* This is an approximate fare. Final bill depends on actual travelled km above minimum rule & actual toll/parking paid by customer.</div>`;
+      }
+
+      if (lang === "hi") {
+        text += `<strong>गाड़ी:</strong> ${car.name}<br/>`;
+        text += `<strong>दिन:</strong> ${days}<br/>`;
+        text += `<strong>अनुमानित किमी (दोनों तरफ):</strong> ${kmInput} km<br/>`;
+        text += `<strong>न्यूनतम किमी नियम:</strong> ${days} × ${car.minKmPerDay} = ${minKm} km<br/>`;
+        text += `<strong>चार्ज होने वाले किमी:</strong> ${chargeableKm} km<br/><br/>`;
+
+        text += `<div class="line"><span>किमी चार्ज:</span><span>${formatCurrency(kmAmount)}</span></div>`;
+        text += `<div class="line"><span>ड्राइवर भत्ता (${days} दिन):</span><span>${formatCurrency(battaAmount)}</span></div>`;
+        text += `<div class="line"><span>टोल + पार्किंग (जितना भरा है):</span><span>${formatCurrency(toll)}</span></div>`;
+        text += `<hr>`;
+        text += `<div class="line"><strong>कुल अनुमान:</strong><strong>${formatCurrency(total)}</strong></div>`;
+        text += `<div class="small">* यह केवल अनुमान है, अंतिम बिल न्यूनतम नियम के ऊपर चलाए गए वास्तविक किमी व वास्तविक टोल/पार्किंग पर निर्भर करेगा (टोल/पार्किंग ग्राहक द्वारा भरा जाएगा)।</div>`;
+      }
+
+      if (lang === "mr") {
+        text += `<strong>गाडी:</strong> ${car.name}<br/>`;
+        text += `<strong>दिवस:</strong> ${days}<br/>`;
+        text += `<strong>अंदाजे किमी (दोन्ही बाजू):</strong> ${kmInput} km<br/>`;
+        text += `<strong>किमान किमी नियम:</strong> ${days} × ${car.minKmPerDay} = ${minKm} km<br/>`;
+        text += `<strong>चार्ज होणारे किमी:</strong> ${chargeableKm} km<br/><br/>`;
+
+        text += `<div class="line"><span>किमी चार्ज:</span><span>${formatCurrency(kmAmount)}</span></div>`;
+        text += `<div class.line"><span>Driver Batta (${days} दिवस):</span><span>${formatCurrency(battaAmount)}</span></div>`;
+        text += `<div class="line"><span>Toll + Parking (जे तुम्ही भरले):</span><span>${formatCurrency(toll)}</span></div>`;
+        text += `<hr>`;
+        text += `<div class="line"><strong>एकूण अंदाज:</strong><strong>${formatCurrency(total)}</strong></div>`;
+        text += `<div class="small">* हा केवळ अंदाज आहे. अंतिम बिल किमान नियमाच्या वर actual झालेले किमी आणि actual Toll/Parking (customer कडून भरलेले) यावर अवलंबून असेल.</div>`;
+      }
+
+      const resultDiv = document.getElementById("result");
+      resultDiv.innerHTML = text;
+      resultDiv.style.display = "block";
+    }
+  </script>
+</body>
+</html>
